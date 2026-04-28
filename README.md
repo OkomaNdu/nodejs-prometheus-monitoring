@@ -14,7 +14,7 @@ flowchart TD
     Dev -->|docker build & push| DockerHub
 
     subgraph Minikube Cluster
-        subgraph default["Namespace: default"]
+        subgraph ns-default["Namespace: default"]
             Pod["nodeapp Pod\n(Node.js + prom-client)\nport: 3000"]
             Svc["nodeapp Service\n(ClusterIP: 3000)"]
             SM["ServiceMonitor\nmonitoring-node-app\nscrape path: /metrics\nscrape port: 3000"]
