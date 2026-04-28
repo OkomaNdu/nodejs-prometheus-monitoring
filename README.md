@@ -7,35 +7,40 @@ A Node.js web application instrumented with Prometheus metrics, containerized wi
 ## Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
     Dev["👨‍💻 Developer"]
-    DockerHub["🐳 Docker Hub\nndubuisip/demo-app:nodeapp"]
+    DockerHub["🐳 Docker Hub"]
 
     Dev -->|docker build & push| DockerHub
 
-    subgraph Minikube Cluster
-        subgraph ns-default["Namespace: default"]
-            Pod["nodeapp Pod\n(Node.js + prom-client)\nport: 3000"]
-            Svc["nodeapp Service\n(ClusterIP: 3000)"]
-            SM["ServiceMonitor\nmonitoring-node-app\nscrape path: /metrics\nscrape port: 3000"]
-            Pod -->|serves /metrics| Svc
-            Svc --> SM
+    subgraph Minikube["☸️ Minikube Cluster"]
+
+        subgraph AppNS["Namespace: default"]
+            direction TB
+            App["🟢 Node.js App\nport: 3000"]
+            Svc["⚙️ ClusterIP Service\nport: 3000"]
+            SM["🔍 ServiceMonitor\npath: /metrics"]
+            App -->|exposes /metrics| Svc
+            Svc -->|selected by| SM
         end
 
-        subgraph monitoring["Namespace: monitoring"]
-            Prom["Prometheus Server\nkube-prometheus-stack\nport: 9090"]
-            Grafana["Grafana\nDashboard\nport: 3000"]
+        subgraph MonNS["Namespace: monitoring  |  kube-prometheus-stack"]
+            direction TB
+            Prom["🔥 Prometheus\nport: 9090"]
+            AM["🔔 Alertmanager"]
+            Grafana["📊 Grafana\nport: 3000"]
+            Prom -->|fires alerts| AM
             Prom -->|query metrics| Grafana
         end
 
-        SM -->|HTTP GET /metrics every 30s| Prom
-        DockerHub -->|imagePull| Pod
+        SM -->|scrape /metrics every 30s| Prom
+        DockerHub -->|image pull| App
     end
 
-    LocalUser["🖥️ Local Browser"]
-    LocalUser -->|port-forward :3000| Svc
-    LocalUser -->|port-forward :9090| Prom
-    LocalUser -->|port-forward :3000| Grafana
+    Browser["🖥️ Browser"]
+    Browser -->|port-forward :3000| Svc
+    Browser -->|port-forward :9090| Prom
+    Browser -->|port-forward :3000| Grafana
 ```
 
 ---
